@@ -1,0 +1,95 @@
+package coroutines
+
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.example.entities.Author
+import org.example.entities.Book
+import java.awt.BorderLayout
+import java.awt.Dimension
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
+import javax.swing.*
+import javax.swing.WindowConstants.EXIT_ON_CLOSE
+import kotlin.system.exitProcess
+
+
+object Display {
+    private const val WIDTH = 400
+    private const val HEIGHT = 300
+
+    private val scope = CoroutineScope(CoroutineName("My coroutine"))
+
+    private val infoArea = JTextArea().apply {
+        isEditable = false
+        caret.isVisible = false
+        isFocusable = false
+    }
+
+    private val loadButton = JButton("Load Book").apply {
+        addActionListener {
+            scope.launch {
+                isEnabled = false
+                infoArea.text = "Loading book information...\n"
+                val book = loadBook()
+                println(book)
+
+                infoArea.append("Book: ${book.title}\nYear: ${book.year}\nGenre: ${book.genre}\n")
+                infoArea.append("Loading author information...\n")
+                val author = loadAuthor(book)
+                println(author)
+
+                infoArea.append("Author: ${author.name}\n Bio: ${author.bio}\n")
+                isEnabled = true
+            }
+        }
+    }
+
+    private val timerLabel = JLabel("Time: 00:00")
+    private val topPanel = JPanel(BorderLayout()).apply {
+        add(timerLabel, BorderLayout.WEST)
+        add(loadButton, BorderLayout.EAST)
+    }
+
+    private val mainFrame = JFrame("Book and Author info").apply {
+        layout = BorderLayout()
+        add(topPanel, BorderLayout.NORTH)
+        add(JScrollPane(infoArea), BorderLayout.CENTER)
+        size = Dimension(WIDTH, HEIGHT)
+        isResizable = false
+        addWindowListener(object: WindowAdapter() {
+            override fun windowClosing(e: WindowEvent?) {
+                scope.cancel()
+            }
+        })
+    }
+
+    private fun startTimer() {
+        var totalSeconds = 0
+        while (true) {
+            val minutes = totalSeconds / 60
+            val seconds = totalSeconds % 60
+            timerLabel.text = String.format("Time: %02d:%02d", minutes, seconds)
+            Thread.sleep(1000)
+            totalSeconds++
+        }
+    }
+
+    fun show() {
+        mainFrame.isVisible = true
+        startTimer()
+    }
+
+    private suspend fun loadAuthor(book: Book): Author {
+        delay(3000)
+        return Author("George Orwell", "British writer and journalist")
+    }
+
+    private suspend fun loadBook(): Book {
+        delay(3000)
+        return Book("1984", 1984, "Dystopia")
+    }
+}
